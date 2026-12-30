@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrarium balance check</title>
+<link rel="icon" href="../assets/icon.svg">
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; color: #222; background: #fff; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  label { display: grid; gap: 2px; }
+  #scroll { overflow-x: auto; }
+  table { border-collapse: collapse; margin-top: 16px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid #ccc; padding: 4px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  .bad { color: #a40000; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Balance check</h1>
+<p>Runs many islands without drawing them. The defaults take a few minutes. Parameter overrides are JSON, for example <code>{"speedBurn":0.01}</code>.</p>
+<form>
+  <label>Islands <input name="seeds" type="number" min="1" max="500"></label>
+  <label>Seed prefix <input name="prefix"></label>
+  <label>Ticks <input name="ticks" type="number" min="100" step="100"></label>
+  <label>At once <input name="workers" type="number" min="1" max="16"></label>
+  <label>Overrides <input name="params" size="40"></label>
+  <button>Run</button>
+</form>
+<p id="status" role="status"></p>
+<div id="scroll"><table></table></div>
+<script type="module">
+// The same settings work in the address: ?seeds=16&prefix=balance&ticks=30000&workers=4&params={...}
+// Results are left on window.balanceResults as { done, runs, summary }.
+import { TRAITS } from '../src/constants.js';
+import { DEFAULT_PARAMS } from '../src/sim/params.js';
+
+const query = new URLSearchParams(location.search), form = document.querySelector('form');
+const defaults = { seeds: 16, prefix: 'balance', ticks: 30000, workers: Math.min(4, navigator.hardwareConcurrency || 2), params: '{}' };
+for (const k in defaults) form.elements[k].value = query.get(k) ?? defaults[k];
+const status = document.getElementById('status'), table = document.querySelector('table');
+const results = window.balanceResults = { done: false, runs: [], summary: null };
+
+const median = (v) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
+const HEAD = ['Seed', 'Species', 'Extinct at', 'Opening peak', 'Opening low', 'Later range', 'Later mean', 'Swing (cv)', 'Generation',
+  ...TRAITS.map((t) => `${t} (at limit)`)];
+
+function row(cells, tag = 'td') {
+  const tr = document.createElement('tr');
+  for (const c of cells) {
+    const cell = document.createElement(tag);
+    cell.textContent = c;
+    tr.append(cell);
+  }
+  return tr;
+}
+
+function show(run) {
+  if (run.error) return void table.append(row([run.seed, run.error]));
+  run.species.forEach((s, i) => {
+    const tr = row([i ? '' : run.seed, i ? 'Predator' : 'Herbivore', s.extinct ?? '', s.peak, s.trough, `${s.min} to ${s.max}`, s.mean, s.cv, s.generation,
+      ...s.traits.map((v, k) => `${v} (${Math.round((s.atMax[k] + s.atMin[k]) * 100)}%)`)]);
+    if (s.extinct !== null) tr.className = 'bad';
+    table.append(tr);
+  });
+}
+
+function summarize(runs) {
+  const good = runs.filter((r) => !r.error);
+  return { errors: runs.length - good.length, species: ['herbivore', 'predator'].map((name, s) => {
+    const of = (f) => good.map((r) => f(r.species[s]));
+    return { name, extinctions: of((v) => v.extinct !== null).filter(Boolean).length,
+      peak: [median(of((v) => v.peak)), Math.max(...of((v) => v.peak))], trough: [median(of((v) => v.trough)), Math.min(...of((v) => v.trough))],
+      boomCrash: Number(median(of((v) => v.peak / Math.max(1, v.trough))).toFixed(1)),
+      min: Math.min(...of((v) => v.min)), medianMin: median(of((v) => v.min)), max: Math.max(...of((v) => v.max)), mean: median(of((v) => v.mean)), cv: median(of((v) => v.cv)),
+      traits: TRAITS.map((_, k) => median(of((v) => v.traits[k]))), atMax: TRAITS.map((_, k) => median(of((v) => v.atMax[k]))), atMin: TRAITS.map((_, k) => median(of((v) => v.atMin[k]))) };
+  }) };
+}
+
+async function run() {
+  const get = (k) => form.elements[k].value;
+  let params;
+  try {
+    params = JSON.parse(get('params') || '{}');
+    const unknown = Object.keys(params).filter((k) => !Object.hasOwn(DEFAULT_PARAMS, k));
+    if (unknown.length) throw new Error(`unknown setting ${unknown.join(', ')}`);
+  } catch (e) { status.textContent = `Overrides are not valid: ${e.message}`; results.summary = { errors: 1 }; results.done = true; return; }
+  const button = form.querySelector('button'), total = +get('seeds'), ticks = +get('ticks');
+  const jobs = Array.from({ length: total }, (_, i) => `${get('prefix')}-${i + 1}`);
+  button.disabled = true;
+  Object.assign(results, { done: false, runs: [], summary: null });
+  table.replaceChildren(row(HEAD, 'th'));
+  const say = () => { status.textContent = `${results.runs.length} of ${total} islands done.`; };
+  say();
+  await Promise.all(Array.from({ length: Math.min(total, +get('workers')) }, () => new Promise((resolve) => {
+    const worker = new Worker('balance-worker.js', { type: 'module' });
+    const next = () => {
+      const seed = jobs.shift();
+      if (seed === undefined) { worker.terminate(); resolve(); return; }
+      worker.postMessage({ seed, ticks, params, traitEvery: Math.max(1, Math.ceil(ticks / 500)) * 50 });
+    };
+    worker.onmessage = ({ data }) => { results.runs.push(data); show(data); say(); next(); };
+    worker.onerror = (e) => { results.runs.push({ seed: '?', error: e.message }); worker.terminate(); resolve(); };
+    next();
+  })));
+  results.summary = summarize(results.runs);
+  const [h, p] = results.summary.species;
+  status.textContent = `Finished ${total} islands of ${ticks} ticks. Extinctions: ${h.extinctions} herbivore, ${p.extinctions} predator. `
+    + `Median opening peak over low: ${h.boomCrash}x herbivores, ${p.boomCrash}x predators.`;
+  results.done = true;
+  button.disabled = false;
+}
+form.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+run();
+</script>
+</body>
+</html>

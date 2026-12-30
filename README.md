@@ -38,5 +38,15 @@ Plain JavaScript modules, Canvas 2D and a Web Worker, with no dependencies.
 | `src/ui/` | Controls, inspector, charts, event log and saves |
 | `docs/CONTRACT.md` | How the modules fit together |
 | `tools/browser.py` | Headless browser checks (Windows) |
+| `tests/` | Automated tests and a longer balance check |
+
+## Test it
+
+```sh
+uv run tests/run.py
+```
+
+This takes about 20 seconds and needs Windows with Edge or Chrome. For population balance over many islands, start
+the server and open http://localhost:8000/tests/balance.html.
 
 Created in [T3 Code](https://t3.codes).

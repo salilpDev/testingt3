@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running: Terrarium tests</title>
+<link rel="icon" href="../assets/icon.svg">
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; color: #222; background: #fff; }
+  h2 { font-size: 16px; margin: 20px 0 4px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.pass { color: #1d5c33; }
+  .fail { color: #a40000; font-weight: 600; }
+  pre { margin: 2px 0 8px 24px; white-space: pre-wrap; font-weight: 400; }
+  p[role=status] { font-size: 16px; font-weight: 600; }
+  iframe { width: 1280px; height: 800px; border: 1px solid #999; }
+</style>
+</head>
+<body>
+<h1>Terrarium tests</h1>
+<p>Add <code>?only=text</code> to run matching tests. Keep this tab in front while they run.</p>
+<div id="results"></div>
+<h2>Page under test</h2>
+<div id="frame"></div>
+<script type="module">
+import { runTests } from './harness.js';
+import './worker.test.js';
+import './ui.test.js';
+
+const only = new URLSearchParams(location.search).get('only'), start = performance.now(), root = document.getElementById('results');
+const results = window.testResults = { done: false, passed: 0, failed: 0, failures: [], seconds: 0 };
+const status = document.createElement('p'), lists = new Map();
+status.setAttribute('role', 'status');
+status.textContent = 'Running.';
+root.append(status);
+
+function report({ group, name, ms, error }) {
+  if (!lists.has(group)) {
+    const heading = document.createElement('h2'), list = document.createElement('ul');
+    heading.textContent = group;
+    root.append(heading, list);
+    lists.set(group, list);
+  }
+  const item = document.createElement('li');
+  item.className = error ? 'fail' : 'pass';
+  item.textContent = `${error ? 'FAIL' : 'pass'}  ${name}  (${ms} ms)`;
+  if (error) {
+    const detail = document.createElement('pre');
+    detail.textContent = error;
+    item.append(detail);
+    results.failures.push({ test: `${group}: ${name}`, message: error });
+  }
+  lists.get(group).append(item);
+  results[error ? 'failed' : 'passed']++;
+  status.textContent = `Running. ${results.passed} passed, ${results.failed} failed so far.`;
+}
+
+const inWorker = (file) => new Promise((resolve) => {
+  const worker = new Worker('test-worker.js', { type: 'module' });
+  const end = (problem) => { worker.terminate(); if (problem) report({ group: 'Setup', name: file, ms: 0, error: problem }); resolve(); };
+  worker.onmessage = ({ data }) => { if (data.finished) end(); else if (data.broken) end(data.broken); else report(data); };
+  worker.onerror = (e) => end(e.message || 'The test file could not be loaded.');
+  worker.postMessage({ file, only });
+});
+
+await Promise.all([inWorker('./sim.test.js'), inWorker('./save.test.js'), runTests(only, report)]);
+if (!results.passed && !results.failed) report({ group: 'Setup', name: 'choosing tests', ms: 0, error: 'No tests matched.' });
+results.seconds = Math.round((performance.now() - start) / 100) / 10;
+const word = results.failed ? 'FAILED' : 'Passed';
+status.textContent = `${word}: ${results.passed} passed, ${results.failed} failed, in ${results.seconds} s.`;
+status.className = results.failed ? 'fail' : 'pass';
+document.title = `${word}: Terrarium tests`;
+results.done = true;
+</script>
+</body>
+</html>
