@@ -1,5 +1,6 @@
 // Top bar, tool rail, disasters, toasts and shortcut help.
 // Adds two UI-only keys to app.state: `aim` (armed disaster or null) and `followId`.
+import { confirmReplace } from './confirm.js';
 import { SPEEDS, TICKS_PER_SECOND, TERRAIN_NAMES, SPECIES_NAMES, WORLD_W, WORLD_H } from '../constants.js';
 
 export const COMPACT = '(max-width: 820px), (max-height: 500px)';
@@ -122,7 +123,8 @@ export function mountControls({ topbar, tools }, app, renderer) {
   speeds.forEach((b) => { b.onclick = () => app.set({ speed: +b.dataset.speed }); });
   const showSeed = (open) => { topbar.toggleAttribute('data-seed-open', open); newWorld.setAttribute('aria-expanded', open); };
   newWorld.onclick = () => { showSeed(!topbar.hasAttribute('data-seed-open')); };
-  const create = (value) => {
+  const create = async (value) => {
+    if (!await confirmReplace(app, 'Create new island')) { seed.value = app.state.seed; return; }
     app.newWorld(value);
     showSeed(false);
     app.notify(`New island from seed ${value}.`);

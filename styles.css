@@ -297,3 +297,6 @@ button[aria-pressed=true] .icon { color: inherit; }
   #tools[data-tool=terrain] [data-pane=terrain] { flex: 2; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.confirm-dialog { max-width: 380px; }
+.confirm-dialog p { margin: var(--s2) 0 var(--s4); color: var(--ink-2); }
+.confirm-dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }

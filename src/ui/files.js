@@ -1,5 +1,6 @@
 // Saves: keep, load, delete, export and import islands. Names and file content are only ever set as text.
 import { exportHistory, formatTime, queueHistory } from './charts.js';
+import { confirmReplace } from './confirm.js';
 import { StorageError, deleteSave, getSave, listSaves, makeEnvelope, putSave, readImport } from '../storage.js';
 
 const REPLY_MS = 15000;
@@ -74,6 +75,7 @@ export function mountFiles(root, app) {
 
   async function load(id) {
     const envelope = await getSave(id);
+    if (!await confirmReplace(app, 'Load saved island')) return;
     const { seed, tick } = envelope.save;
     const answer = reply(['ready', 'error'], (type, d) => (type === 'error' ? 'failed' : d.seed === seed && 'ok'), REPLY_MS, 'The simulation did not answer in time. The save may not have loaded.');
     queueHistory(app, envelope.history, { seed, tick });
