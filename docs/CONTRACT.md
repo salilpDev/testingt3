@@ -34,20 +34,20 @@ Edit only your files. If the contract blocks you, work around it and say so in y
   - `events: [{tick, kind:'info'|'boom'|'crash'|'extinction'|'disaster'|'milestone', text, x?, y?, disaster?, radius?}]`, new since last snapshot
 - `{type:'inspect', id, creature|null}`: creature is `{id, species, alive, x, y, genes, energy(0..1), age, maxAge, state, generation, children, causeOfDeath:string|null, ancestors:[{id,generation,genes}] nearest first, max 6}`. A selected creature that dies is still reported with alive:false.
 - `{type:'save', requestId, save}`: JSON-safe plain object with `version, seed, tick`
-- `{type:'error', message}`
+- `{type:'error', message, during}`: `during` is the type of the message that failed, or null
 
 ## Module exports
 - `src/sim/world.js` (pure, no DOM/worker/Math.random/Date):
   `createWorld({seed, params?})`, `loadWorld(save)` (throws a readable Error on invalid data). World: `tick, seed, step(), snapshot({full?}), applyTool(msg), disaster(msg), inspect(id), serialize()`.
   `src/sim/params.js` exports `DEFAULT_PARAMS`, every balance number in one place; `params` overrides them shallowly.
   Same seed + same commands at same ticks = identical worlds. Save at tick T, load, run N more = identical to never saving.
-- `src/render/renderer.js`: `createRenderer(canvas, app)` returns `{update(snapshot), frame(now), resize(), screenToWorld(clientX, clientY)->{x,y}, pick(clientX, clientY)->id|null, panBy(dxCss, dyCss), zoomAt(clientX, clientY, factor), centerOn(x, y), fit(), setCursor({x,y,radius}|null), follow(id|null)}`
+- `src/render/renderer.js`: `createRenderer(canvas, app)` returns `{update(snapshot), frame(now), resize(), screenToWorld(clientX, clientY)->{x,y}, pick(clientX, clientY)->id|null, panBy(dxCss, dyCss), zoomAt(clientX, clientY, factor), centerOn(x, y, close?), fit(), setCursor({x,y,radius}|null), follow(id|null)}`
 - `src/ui/controls.js`: `mountControls({topbar, tools}, app, renderer)`
 - `src/ui/inspector.js`: `mountInspector(el, app, renderer)`
 - `src/ui/input.js`: `mountInput(canvas, app, renderer)`: pointer, wheel, touch, keyboard
 - `src/ui/charts.js`: `mountCharts(el, app)`; `src/ui/log.js`: `mountLog(el, app, renderer)`; `src/ui/files.js`: `mountFiles(el, app)`
 
-App events for `app.on`: `ready`, `snapshot`, `inspect`, `save`, `error`, `state` (changed keys only), `notify` ({text, kind}; Interface shows the toast). Reset per-world UI on `ready`. Use `app.set`, `app.newWorld`, `app.loadWorld`, not raw messages for those.
+App events for `app.on`: `replace` (the island is about to be replaced), `ready`, `snapshot`, `inspect`, `save`, `error`, `state` (changed keys only), `notify` ({text, kind}; Interface shows the toast). Reset per-world UI on `ready`. Use `app.set`, `app.newWorld`, `app.loadWorld`, not raw messages for those.
 
 ## Look
 A nautical chart brought to life: buff land, blue shoals with depth contours, magenta annotations. The map is the hero; the chrome is quiet, flat and compact. Use the tokens. Accent marks selection, focus and active controls only. Species: `--herbivore`, `--predator`, and also differ by shape. No gradients on chrome, no emoji, no shadows on every box. Sentence case. Tabular numerals for changing numbers. Visible focus, 40px touch targets on coarse pointers, respects prefers-reduced-motion. Must work at 1440x900 and 390x844.

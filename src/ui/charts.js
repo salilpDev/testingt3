@@ -120,7 +120,7 @@ export class Series {
     let last = -1;
     rows.forEach((row, i) => {
       const flat = Array.isArray(row) && row.length === COLS
-        && row.every((v, c) => (v === null ? c >= 2 && c < FLOWS : typeof v === 'number' && Number.isFinite(v) && v >= 0));
+        && row.every((v, c) => (v === null ? c >= 2 && c < FLOWS : typeof v === 'number' && v >= 0 && v <= (c < 2 ? 1e12 : 1e6)));
       if (!flat || row[0] < last || row[1] < row[0]) throw new Error('bad history');
       last = row[1];
       s.d.set(row.map((v) => v ?? NaN), i * COLS);
@@ -165,10 +165,11 @@ export function glyph(name, d = PATHS[name]) {
 
 /** Round axis limits: at most three gridlines that a reader can hold in mind. */
 function ticksFor(lo, hi) {
+  if (!(hi > lo)) hi = lo + 1;
   const raw = (hi - lo) / 2, mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * mag).find((s) => s >= raw * 0.999);
   const from = Math.floor(lo / step + 1e-9) * step, out = [];
-  for (let v = from; ; v += step) { out.push(v); if (v >= hi - step * 1e-6) return out; }
+  for (let v = from; ; v += step) { out.push(v); if (v >= hi - step * 1e-6 || out.length > 20) return out; }
 }
 
 const GUTTER = 36, RIGHT = 10, TOP = 12, BOTTOM = 4, AXIS = 18;
@@ -280,7 +281,7 @@ export function mountCharts(root, app) {
     drawnAt = tableAt = -1e9;
     render();
   });
-  app.on('error', () => { pending = null; });
+  app.on('error', (e) => { if (e.during === 'load') pending = null; });
   app.on('snapshot', (s) => { record(s); schedule(); });
 
   /* -- drawing -- */

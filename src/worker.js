@@ -12,7 +12,7 @@ let debt = 0, lastTime = 0, timer = 0;
 let dirty = false, nextSnapshot = 0;
 let tps = 0, tpsTime = 0, tpsTicks = 0;
 
-const fail = (e) => postMessage({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+const fail = (e, during = null) => postMessage({ type: 'error', message: e instanceof Error ? e.message : String(e), during });
 
 function sendSnapshot(full = false) {
   const now = performance.now(), s = world.snapshot({ full });
@@ -107,6 +107,6 @@ onmessage = ({ data }) => {
     if (!world && NEEDS_WORLD.includes(data.type)) throw new Error('There is no island yet.');
     handlers[data.type](data);
     if (world && dirty && performance.now() >= nextSnapshot) sendSnapshot();
-  } catch (e) { fail(e); }
+  } catch (e) { fail(e, data?.type); }
   if (world) schedule();
 };

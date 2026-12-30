@@ -1,6 +1,7 @@
 // Saves: keep, load, delete, export and import islands. Names and file content are only ever set as text.
 import { exportHistory, formatTime, queueHistory } from './charts.js';
 import { confirmReplace } from './confirm.js';
+import { loadWorld } from '../sim/world.js';
 import { StorageError, deleteSave, getSave, listSaves, makeEnvelope, putSave, readImport } from '../storage.js';
 
 const REPLY_MS = 15000;
@@ -77,7 +78,7 @@ export function mountFiles(root, app) {
     const envelope = await getSave(id);
     if (!await confirmReplace(app, 'Load saved island')) return;
     const { seed, tick } = envelope.save;
-    const answer = reply(['ready', 'error'], (type, d) => (type === 'error' ? 'failed' : d.seed === seed && 'ok'), REPLY_MS, 'The simulation did not answer in time. The save may not have loaded.');
+    const answer = reply(['ready', 'error'], (type, d) => (type === 'error' ? d.during === 'load' && 'failed' : d.seed === seed && 'ok'), REPLY_MS, 'The simulation did not answer in time. The save may not have loaded.');
     queueHistory(app, envelope.history, { seed, tick });
     app.loadWorld(envelope.save);
     if (await answer === 'ok') app.notify(`Loaded ${envelope.name}`); // the app already reports worker errors
@@ -132,8 +133,14 @@ export function mountFiles(root, app) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     run(async () => {
-      const envelope = await capture();
-      await putSave(envelope);
+      const { edited } = app;
+      app.edited = false; // edits made while saving count as new
+      let envelope;
+      try {
+        envelope = await capture();
+        await putSave(envelope);
+      } catch (err) { app.edited ||= edited; throw err; }
+      app.savedTick = envelope.tick;
       name.value = '';
       await refresh();
       app.notify(`Saved ${envelope.name}`);
@@ -147,6 +154,7 @@ export function mountFiles(root, app) {
     run(async () => {
       try {
         const envelope = await readImport(file);
+        try { loadWorld(envelope.save); } catch (err) { throw new StorageError(err.message); } // full check before keeping it
         await putSave(envelope);
         await refresh();
         app.notify(`Imported ${envelope.name}. Choose Load to open it.`);
