@@ -7,7 +7,7 @@ Coordinates are tile units, floats: x in [0,192), y in [0,128), y down. Grids ar
 ## Ownership
 | Area | Files |
 |---|---|
-| Integrator (do not edit) | index.html, serve.py, src/main.js, src/app.js, src/constants.js, src/mock.js, src/ui/tokens.css, docs/CONTRACT.md |
+| Integrator (do not edit) | index.html, serve.py, src/main.js, src/app.js, src/constants.js, src/mock.js, src/ui/tokens.css, src/ui/confirm.js, docs/CONTRACT.md |
 | Simulation | src/sim/*, src/worker.js |
 | Rendering | src/render/* |
 | Interface | styles.css, src/ui/controls.js, src/ui/inspector.js, src/ui/input.js |
@@ -53,10 +53,10 @@ App events for `app.on`: `ready`, `snapshot`, `inspect`, `save`, `error`, `state
 A nautical chart brought to life: buff land, blue shoals with depth contours, magenta annotations. The map is the hero; the chrome is quiet, flat and compact. Use the tokens. Accent marks selection, focus and active controls only. Species: `--herbivore`, `--predator`, and also differ by shape. No gradients on chrome, no emoji, no shadows on every box. Sentence case. Tabular numerals for changing numbers. Visible focus, 40px touch targets on coarse pointers, respects prefers-reduced-motion. Must work at 1440x900 and 390x844.
 
 ## Running and checking
-`python serve.py PORT` then open `/?mock=1&seed=abc` (mock) or `/?seed=abc` (real). Use your assigned port. No Node: check with headless Edge through Bash:
+Use `uv run`, because plain `python` may be the Microsoft Store placeholder on Windows. `uv run serve.py PORT` then open `/?mock=1&seed=abc` (mock) or `/?seed=abc` (real). Use your assigned port. No Node: check with headless Edge through Bash:
 
 ```sh
-python tools/browser.py "http://localhost:PORT/?mock=1&seed=abc" --size 1440x900 --wait 3 --eval "return terrarium.app.latest.count" --shot "C:/path/to/scratch/shot.png"
+uv run tools/browser.py "http://localhost:PORT/?mock=1&seed=abc" --size 1440x900 --wait 3 --eval "return terrarium.app.latest.count" --shot "C:/path/to/scratch/shot.png"
 ```
 
 `--eval` is an async function body, repeatable, run in order with `--shot`. Add `--size 390x844 --mobile` for phones. It prints console output and page errors, and exits 1 on any page error. View screenshots with Read. Any scratch page can `import` modules directly. Save screenshots and scratch files in your scratchpad, not the repo; a temporary test page in the repo must be named `_tmp-<area>*.html` and deleted before you finish. Start servers in the background and stop your own when done.
