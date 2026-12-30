@@ -94,9 +94,9 @@ def main():
     try:
         pf = Path(profile, "DevToolsActivePort")
         for _ in range(150):
-            if pf.exists() and pf.read_text().strip(): break
-            time.sleep(.1)
-        port = pf.read_text().split()[0]
+            try: port = pf.read_text().split()[0]; break
+            except (OSError, IndexError): time.sleep(.1)  # not there yet, or still being written
+        else: sys.exit("The browser did not start.")
         for _ in range(50):
             pages = [t for t in json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json")) if t["type"] == "page"]
             if pages: break
