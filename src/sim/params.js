@@ -30,7 +30,7 @@ export const DEFAULT_PARAMS = Object.freeze({
   sizeExponent: 0.6,       // below 1, large bodies are cheaper to run per unit of size
   moveBurn: 0.03,          // * size * (tiles moved / moveScale)^2
   speedBurn: 0.008,        // muscle upkeep, * speed^speedExponent * size
-  speedExponent: 2.5,
+  speedExponent: 4,        // steep, so speed settles instead of creeping to its limit
   visionBurn: 0.0016,      // * vision
   restBurn: 0.6,           // base burn multiplier while resting
   predatorBurn: 0.95,
@@ -52,7 +52,7 @@ export const DEFAULT_PARAMS = Object.freeze({
   litterPredator: 1.5,
   mateRangeHerbivore: 14,     // calls carry further than sight
   mateRangePredator: 70,
-  crowdHerbivore: 42,         // neighbours in a 12x12 area at which breeding stops
+  crowdHerbivore: 20,         // neighbours in a 12x12 area at which breeding stops
   crowdPredator: 9,
   preyPerPredator: 3,         // predators breed only where local prey outnumber them this much
   mutation: 0.045,            // relative standard deviation per birth

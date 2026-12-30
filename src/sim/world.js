@@ -675,8 +675,7 @@ class World {
   }
 
   serialize() {
-    const params = {}, creatures = {};
-    for (const k in DEFAULT_PARAMS) if (this.params[k] !== DEFAULT_PARAMS[k]) params[k] = this.params[k];
+    const params = { ...this.params }, creatures = {}; // all of them, so later balance changes leave saved islands alone
     for (const [name, , width] of COLUMNS) creatures[name] = encode(this.c[name].subarray(0, this.n * width));
     return {
       version: SAVE_VERSION, seed: this.seed, tick: this.tick, params, rng: this.rng.state, nextId: this.nextId,
@@ -707,7 +706,8 @@ export function loadWorld(save) {
   const params = { ...DEFAULT_PARAMS }, given = object(save.params, 'Save file settings');
   for (const k of Object.keys(given)) {
     if (!Object.hasOwn(DEFAULT_PARAMS, k)) throw new Error(`Save file has an unknown setting: ${k.slice(0, 40)}.`);
-    params[k] = number(given[k], 0, Math.max(1, DEFAULT_PARAMS[k]) * 100, k, false);
+    const limit = Math.max(1, Math.abs(DEFAULT_PARAMS[k])) * 100;
+    params[k] = number(given[k], DEFAULT_PARAMS[k] < 0 ? -limit : 0, limit, k, false);
   }
 
   const w = new World(save.seed, params);
