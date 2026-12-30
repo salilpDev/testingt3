@@ -128,13 +128,13 @@ export function createRenderer(canvas, app) {
       const b = canvas.getBoundingClientRect();
       cam.zoomAt(clientX - b.left, clientY - b.top, factor);
     },
-    centerOn(x, y) { followId = null; cam.moveTo(x, y); },
+    centerOn(x, y, close = false) { followId = null; if (close) cam.closeUp(); cam.moveTo(x, y); },
     fit() { followId = null; cam.fit(calm.matches); },
     setCursor(c) {
       if (!c) { cursor = null; return; }
       cursorState.x = c.x; cursorState.y = c.y; cursorState.radius = c.radius || 0; cursor = cursorState;
     },
-    follow(id) { followId = id ?? null; },
+    follow(id) { followId = id ?? null; if (followId !== null) cam.closeUp(); },
     // For tests and debugging only.
     debug: { cam, terrain, creatures, locate: (id) => { const i = creatures.find(id); return i < 0 ? null : creatures.locate(i, performance.now(), { x: 0, y: 0 }); } },
   };

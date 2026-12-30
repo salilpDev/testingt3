@@ -78,7 +78,7 @@ export function mountInspector(el, app, renderer) {
       if (!found.length) return app.notify(`No ${SPECIES_NAMES[b.dataset.find].toLowerCase()}s are alive. Use Spawn to add one.`);
       const i = found[Math.floor(Math.random() * found.length)];
       app.set({ selectedId: c.id[i] });
-      renderer.centerOn(c.x[i], c.y[i]);
+      renderer.centerOn(c.x[i], c.y[i], true);
       follow.focus({ preventScroll: true });
     };
   });

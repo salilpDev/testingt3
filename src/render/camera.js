@@ -2,7 +2,7 @@
 // Eased toward a target; zoom keeps the world point under the pointer fixed throughout the ease.
 import { WORLD_W as W, WORLD_H as H } from '../constants.js';
 
-const MAX_SCALE = 48;
+const MAX_SCALE = 48, CLOSE_SCALE = 14;
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 export function createCamera() {
@@ -75,6 +75,12 @@ export function createCamera() {
     anchor.wx = cam.x + (sx - cam.w / 2) / cam.scale;
     anchor.wy = cam.y + (sy - cam.h / 2) / cam.scale;
     anchor.sx = sx; anchor.sy = sy; anchor.on = true;
+  };
+
+  /** Zooms in to a scale where single creatures can be made out; never zooms out. */
+  cam.closeUp = () => {
+    cam.atFit = false; anchor.on = false;
+    target.scale = Math.max(target.scale, CLOSE_SCALE);
   };
 
   cam.moveTo = (x, y) => {
