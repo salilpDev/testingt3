@@ -1,0 +1,16 @@
+/* Shared design tokens. Nautical-chart palette: buff land, blue shoals, magenta annotations. */
+:root {
+  --ink: #17303b;
+  --ink-2: #4b636d;
+  --rule: #b9cbd1;
+  --surface: #f7fafa;
+  --surface-2: #e6eff1;
+  --sea: #a9d3e0;
+  --accent: #a8186b;      /* selection, focus, active controls only */
+  --on-accent: #ffffff;
+  --herbivore: #17765a;
+  --predator: #bd3d16;
+  --font: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  --radius: 3px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+}

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrarium</title>
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="src/ui/tokens.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="src/ui/data.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar"></header>
+  <nav id="tools" aria-label="World tools"></nav>
+  <main id="stage"><canvas id="map" tabindex="0" aria-label="Island map"></canvas></main>
+  <aside id="panel" aria-label="World details">
+    <section id="inspector"></section>
+    <section id="charts"></section>
+    <section id="log"></section>
+    <section id="files"></section>
+  </aside>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
