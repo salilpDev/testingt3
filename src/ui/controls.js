@@ -88,7 +88,7 @@ export function mountControls({ topbar, tools }, app, renderer) {
   // The renderer lets go of a followed creature when the view jumps elsewhere (the event log does
   // this), so keep the Follow button in step.
   const centerOn = renderer.centerOn;
-  renderer.centerOn = (x, y) => { app.set({ followId: null }); centerOn(x, y); };
+  renderer.centerOn = (...at) => { app.set({ followId: null }); centerOn(...at); };
 
   // ---- Top bar
   topbar.innerHTML = `
@@ -149,7 +149,7 @@ export function mountControls({ topbar, tools }, app, renderer) {
       <div data-pane="terrain" class="swatches" role="group" aria-label="Terrain to paint">
         ${TERRAIN_NAMES.map((n, i) => `<button type="button" data-terrain="${i}"><i class="swatch t${i}"></i><span>${n}</span></button>`).join('')}
       </div>
-      <p data-pane="food">Drag over land to grow food.</p>
+      <p data-pane="food">Drag over grass or forest to grow food.</p>
       <div data-pane="spawn" class="swatches" role="group" aria-label="Species to add">
         ${SPECIES_NAMES.map((n, i) => `<button type="button" data-species="${i}">${ICONS.species[i]}<span>${n}</span></button>`).join('')}
         <p>Click to add one, or drag for a trail.</p>

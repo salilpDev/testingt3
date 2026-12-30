@@ -4,7 +4,7 @@ import { DEFAULT_PARAMS } from '../sim/params.js';
 import { togglePlay, stepOnce, selectTool, setRadius, strike } from './controls.js';
 
 const AIM_RADIUS = { meteor: DEFAULT_PARAMS.meteorRadius, plague: DEFAULT_PARAMS.plagueRadius };
-const FLUSH_MS = 40, FLUSH_MAX = 6;            // painting: at most 6 stamps every 40 ms
+const FLUSH_MS = 30, FLUSH_MAX = 30;           // painting: at most 30 stamps every 30 ms
 const DRAG_PX = { mouse: 4, pen: 5, touch: 9 };
 const PAN_STEP = 60;
 const TOOL_KEYS = { v: 'select', t: 'terrain', f: 'food', s: 'spawn' };
@@ -22,30 +22,36 @@ export function mountInput(canvas, app, renderer) {
   const center = () => { const r = canvas.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
   // ---- Painting
-  const stamp = (p) => {
+  // Settings are read when the stroke is drawn, not when its stamps are sent.
+  const enqueue = (p) => {
     const { tool, terrain, species, radius } = app.state;
     if (!brushing()) return;
     const msg = { type: 'tool', tool, x: p.x, y: p.y, radius };
     if (tool === 'terrain') msg.terrain = terrain;
     if (tool === 'spawn') msg.species = species;
-    if (tool !== 'spawn' || inWorld(p)) app.send(msg);
+    if (tool !== 'spawn' || inWorld(p)) queue.push(msg);
   };
   function flush() {
     timer = null;
-    queue.splice(0, FLUSH_MAX).forEach(stamp);
+    queue.splice(0, FLUSH_MAX).forEach((msg) => app.send(msg));
     if (queue.length) timer = setTimeout(flush, FLUSH_MS);
   }
   function strokeTo(clientX, clientY) {
     const p = renderer.screenToWorld(clientX, clientY);
-    if (!tail) { queue.push(p); tail = p; }
+    if (!tail) { enqueue(p); tail = p; }
     else {
       const gap = app.state.tool === 'spawn' ? 5 : Math.max(0.75, app.state.radius * 0.5);
       const dx = p.x - tail.x, dy = p.y - tail.y, dist = Math.hypot(dx, dy), n = Math.floor(dist / gap);
-      for (let i = 1; i <= n; i++) queue.push({ x: tail.x + dx / dist * gap * i, y: tail.y + dy / dist * gap * i });
-      if (n) tail = queue[queue.length - 1];
+      const from = tail;
+      for (let i = 1; i <= n; i++) {
+        tail = { x: from.x + dx / dist * gap * i, y: from.y + dy / dist * gap * i };
+        enqueue(tail);
+      }
     }
     if (timer === null) flush();
   }
+
+  app.on('replace', () => { queue = []; tail = null; if (mode === 'paint') mode = 'done'; });
 
   // ---- Cursor
   function showCursor(clientX, clientY) {
@@ -132,6 +138,7 @@ export function mountInput(canvas, app, renderer) {
     if (mode === 'gesture') {
       if (pointers.size === 1) { mode = 'pan'; last = { ...pointers.values().next().value }; }
       else if (!pointers.size) mode = null;
+      else last = gesture(); // a different pair of fingers now
       return;
     }
     if (pointers.size) return;

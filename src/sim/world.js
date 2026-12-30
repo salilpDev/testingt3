@@ -550,7 +550,7 @@ class World {
     const r = clamp(finite(radius) ? radius : 0, 0.5, 64);
     let changed = false;
     this.disc(x, y, r, (k) => {
-      if (tool === 'food') { if (this.terrain[k] !== T.WATER) this.food[k] = 255; }
+      if (tool === 'food') { if (this.foodMax[this.terrain[k]] > 0) this.food[k] = 255; }
       else if (this.terrain[k] !== paint) { this.setTerrain(k, paint); changed = true; }
     });
     if (changed) this.touchTerrain();
