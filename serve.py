@@ -18,8 +18,12 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # the default of 5 refuses connections when a page loads many modules
+
+
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     root = str(Path(__file__).resolve().parent)
     print(f"Terrarium: http://localhost:{port}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=root)).serve_forever()
+    Server(("127.0.0.1", port), partial(Handler, directory=root)).serve_forever()
