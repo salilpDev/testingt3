@@ -3,6 +3,9 @@ import { BODY, createSprites, drawBody, hueBucket } from './sprites.js';
 
 const TAU = Math.PI * 2, TELEPORT = 14, GROW_MS = 350, MARKS = 256;
 
+// Body scale in CSS px per tile: never vanishes when zoomed out, but shrinks on small screens to avoid crowding.
+const minLength = (css) => Math.max(css, Math.sqrt(css * 7.8) * Math.min(1, 0.55 + 0.1 * css));
+
 export function createCreatures() {
   const sprites = createSprites();
   let cap = 0, n = 0;
@@ -96,7 +99,7 @@ export function createCreatures() {
       return out;
     },
     // On-screen body length in CSS px. Never vanishes when zoomed out, true to scale up close.
-    length: (i, css) => (0.5 + 0.6 * size[i]) * Math.max(css, Math.sqrt(css * 7.8)),
+    length: (i, css) => (0.5 + 0.6 * size[i]) * minLength(css),
     nearest(wx, wy, css, minPx, now) {
       const t = progress(now);
       let best = -1, bd = Infinity;
@@ -111,7 +114,7 @@ export function createCreatures() {
     },
     draw(ctx, ox, oy, ppt, dpr, cw, ch, now, still) {
       const t = progress(now), css = ppt / dpr;
-      const base = Math.max(css, Math.sqrt(css * 7.8)) * dpr;
+      const base = minLength(css) * dpr;
       ctx.imageSmoothingEnabled = true;
       for (let i = 0; i < n; i++) {
         const x = ox + (from.x[i] + (toX[i] - from.x[i]) * t) * ppt, y = oy + (from.y[i] + (toY[i] - from.y[i]) * t) * ppt;
